@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN set -x \
   && apk add --no-cache logrotate tini tzdata moreutils \
