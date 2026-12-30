@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.4 (2026-12-30)
+
+## What's Changed
+* ci: push to GAR through Workload Identity and pin actions by @clementnero in https://github.com/camunda/infra-logrotate/pull/44
+
+## New Contributors
+* @clementnero made their first contribution in https://github.com/camunda/infra-logrotate/pull/44
+
+**Full Changelog**: https://github.com/camunda/infra-logrotate/compare/4.0.3...4.0.4
+
 ## 4.0.3 (2026-09-22)
 
 ## What's Changed
