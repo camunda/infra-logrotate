@@ -12,11 +12,13 @@ jobs:
   docker:
     permissions:
       contents: read
-      id-token: write  # mint GitHub OIDC token for Vault JWT auth
+      id-token: write  # mint GitHub OIDC token for Vault JWT and GCP Workload Identity auth
     runs-on: ubuntu-26.04
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     - name: Import Secrets
       id: secrets # important to refer to it in later steps
@@ -29,11 +31,29 @@ jobs:
         jwtGithubAudience: ${{ secrets.VAULT_JWT_AUDIENCE }}
         exportEnv: false # we rely on step outputs, no need for environment variables
         secrets: |
-          secret/data/products/infra/ci/common BUILDER_INT_TO_K8S_INTERNAL;
+          secret/data/products/infra/internal/workload-identity/infra-logrotate WORKLOAD_IDENTITY_PROVIDER;
+          secret/data/products/infra/internal/workload-identity/infra-logrotate SERVICE_ACCOUNT;
+
+    - name: Authenticate GCP using workload identity
+      id: gcp_auth
+      uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        workload_identity_provider: ${{ steps.secrets.outputs.WORKLOAD_IDENTITY_PROVIDER }}
+        service_account: ${{ steps.secrets.outputs.SERVICE_ACCOUNT }}
+
+    - name: Install GCP CLI
+      id: setup_gcloud
+      uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      with:
+        project_id: camunda-internal
+
+    - name: Configure GAR
+      run: |-
+        gcloud auth configure-docker europe-west1-docker.pkg.dev
+
     - id: build_gar
-      uses: camunda/infra-global-github-actions/build-docker-image@main
+      uses: camunda/infra-global-github-actions/build-docker-image@05b24636f1b4f0692f77467f15822df920783e59 # build-docker-image-1.1.0
       with:
         registry_host: europe-west1-docker.pkg.dev
-        registry_username: _json_key
-        registry_password: ${{ steps.secrets.outputs.BUILDER_INT_TO_K8S_INTERNAL }}
+        use_workload_identity_auth: true
         image_name: camunda-internal/main/infra-logrotate
